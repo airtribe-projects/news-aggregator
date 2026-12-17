@@ -14,6 +14,7 @@ const mongoose = require("mongoose");
 
 const userRoutes = require("./routes/usersRoutes");
 const newsRoutes = require("./routes/newsRoutes");
+const newsRefresher = require("./utils/newsRefresher");
 
 app.use("/users", userRoutes);
 app.use("/news", newsRoutes);
@@ -24,6 +25,7 @@ mongoose.connect(mongodb_uri).then(() => {
       return console.log("Something bad happened", err);
     }
     console.log(`Server is listening on ${port}`);
+    newsRefresher.start();
   });
 });
 

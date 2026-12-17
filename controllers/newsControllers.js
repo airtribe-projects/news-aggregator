@@ -10,12 +10,16 @@ const articleId = (article) => {
   return crypto.createHash('sha256').update(source).digest('hex').slice(0, 24);
 };
 
-exports.getNews = async (preferences) => {
-  const cacheKey = `news:${[...preferences].map(p => p.toLowerCase()).sort().join('|')}`;
+// Feeds requested recently, so the background refresher knows what to keep fresh.
+// cacheKey -> { preferences, lastRequestedAt }
+const activeFeeds = new Map();
+const FEED_IDLE_MS = Number(process.env.NEWS_FEED_IDLE_MS) || 60 * 60 * 1000;
 
-  const cached = await cache.get(cacheKey);
-  if (cached) return cached;
+const feedCacheKey = (preferences) =>
+  `news:${[...preferences].map(p => p.toLowerCase()).sort().join('|')}`;
 
+// Fetches the feed from NewsAPI and stores it in the cache.
+const fetchNews = async (preferences) => {
   const preferences_str = preferences.join(' OR ');
 
   const url = `https://newsapi.org/v2/everything?q=${preferences_str}`;
@@ -32,9 +36,45 @@ exports.getNews = async (preferences) => {
     articles: (res.data.articles || []).map(article => ({ id: articleId(article), ...article })),
   };
 
-  await cache.set(cacheKey, data);
+  await cache.set(feedCacheKey(preferences), data);
 
   return data;
+}
+
+exports.getNews = async (preferences) => {
+  const cacheKey = feedCacheKey(preferences);
+
+  activeFeeds.set(cacheKey, { preferences: [...preferences], lastRequestedAt: Date.now() });
+
+  const cached = await cache.get(cacheKey);
+  if (cached) return cached;
+
+  return fetchNews(preferences);
+}
+
+// Re-fetches every feed requested within FEED_IDLE_MS and drops the rest.
+// One failing feed does not stop the others.
+exports.refreshActiveFeeds = async () => {
+  const now = Date.now();
+  let refreshed = 0;
+  let failed = 0;
+
+  for (const [cacheKey, feed] of activeFeeds) {
+    if (now - feed.lastRequestedAt > FEED_IDLE_MS) {
+      activeFeeds.delete(cacheKey);
+      continue;
+    }
+
+    try {
+      await fetchNews(feed.preferences);
+      refreshed++;
+    } catch (error) {
+      failed++;
+      console.error(`News refresh failed for ${cacheKey}: ${error.message}`);
+    }
+  }
+
+  return { refreshed, failed };
 }
 
 exports.performAction = async (userId, action, articleId) => {
