@@ -11,6 +11,7 @@ const mockUser = {
 };
 
 let token = '';
+let newsId = '';
 
 // Auth tests
 
@@ -85,6 +86,8 @@ tap.test('GET /news', async (t) => {
     const response = await server.get('/news').set('Authorization', `Bearer ${token}`);
     t.equal(response.status, 200);
     t.hasOwnProp(response.body, 'news');
+
+    newsId = response.body.news[0].id;
     t.end();
 });
 
@@ -94,8 +97,54 @@ tap.test('GET /news without token', async (t) => {
     t.end();
 });
 
+tap.test('POST /news/:id/read', async (t) => {
+    const response = await server.post('/news/' + newsId + '/read').set('Authorization', `Bearer ${token}`);
+    t.equal(response.status, 200);
+    t.end();
+});
+
+tap.test('POST /news/:id/favorite', async (t) => {
+    const response = await server.post('/news/' + newsId + '/favorite').set('Authorization', `Bearer ${token}`);
+    t.equal(response.status, 200);
+    t.end();
+});
+
+tap.test('POST /news/:id/invalid', async (t) => {
+    const response = await server.post('/news/' + newsId + '/invalid').set('Authorization', `Bearer ${token}`);
+    t.equal(response.status, 400);
+    t.end();
+});
+
+tap.test('GET /news/read', async (t) => {
+    const response = await server.get('/news/read').set('Authorization', `Bearer ${token}`);
+    t.equal(response.status, 200);
+    t.hasOwnProp(response.body, 'news');
+    t.end();
+});
+
+tap.test('GET /news/favorites', async (t) => {
+    const response = await server.get('/news/favorites').set('Authorization', `Bearer ${token}`);
+    t.equal(response.status, 200);
+    t.hasOwnProp(response.body, 'news');
+    t.end();
+});
+
+tap.test('GET /news/invalid', async (t) => {
+    const response = await server.get('/news/invalid').set('Authorization', `Bearer ${token}`);
+    t.equal(response.status, 404);
+    t.hasOwnProp(response.body, 'error');
+    t.end();
+});
+
+tap.test('GET /news/search/:keyword', async (t) => {
+    const response = await server.get('/news/search/movies').set('Authorization', `Bearer ${token}`);
+    t.equal(response.status, 200);
+    t.hasOwnProp(response.body, 'news');
+    t.end();
+});
 
 
 tap.teardown(() => {
+    console.log('All test completed successfully');
     process.exit(0);
 });

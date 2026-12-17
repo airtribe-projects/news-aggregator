@@ -19,6 +19,14 @@ const usersModel = mongoose.Schema({
   preferences : {
     type : [String],
     default : []
+  },
+  read_articles : {
+    type : [String],
+    default : []
+  },
+  favorite_articles : {
+    type : [String],
+    default : []
   }
 })
 
