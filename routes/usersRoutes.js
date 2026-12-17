@@ -4,7 +4,7 @@ const { verifyToken } = require('../middlewares/verifyToken');
 
 const router = express.Router();
 
-router.post('/signup', async (req, res) => {
+router.post('/register', async (req, res) => {
 
   const user = req.body;
 
@@ -46,10 +46,18 @@ router.get('/preferences', verifyToken, async (req, res) => {
 })
 
 router.put('/preferences', verifyToken, async (req, res) => {
-  await updatePreferences(req.user_id, req.body.preferences)
-  res.send({
-    success : true
-  })
+
+  try {
+    await updatePreferences(req.user_id, req.body.preferences)
+    res.send({
+      success : true
+    })
+  } catch (error) {
+    res.status(400).send({
+      success : false,
+      error : error
+    })
+  }
 })
 
 module.exports = router;

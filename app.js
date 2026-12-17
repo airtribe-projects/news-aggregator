@@ -27,6 +27,8 @@ mongoose.connect(mongodb_uri).then(() => {
     console.log(`Server is listening on ${port}`);
     newsRefresher.start();
   });
+}).catch((err) => {
+  console.log("MongoDB connection error:", err);
 });
 
 module.exports = app;

@@ -22,12 +22,15 @@ const feedCacheKey = (preferences) =>
 const fetchNews = async (preferences) => {
   const preferences_str = preferences.join(' OR ');
 
-  const url = `https://newsapi.org/v2/everything?q=${preferences_str}`;
+  const url = `https://newsapi.org/v2/everything`;
 
   const res = await axios({
     url,
     headers : {
       'Authorization' : process.env.NEWS_API_KEY
+    },
+    params : {
+      q : preferences_str
     }
   })
 

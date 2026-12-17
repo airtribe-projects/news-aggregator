@@ -5,7 +5,7 @@ const usersModel = require('../models/usersModel');
 exports.verifyToken = async (req, res, next) => {
   const auth_header = req.header("Authorization");
 
-  const token = auth_header && auth_header.split(" ")[1];
+  const token = auth_header && auth_header.split("Bearer ")[1];
 
   if (!token) {
     res.status(401).send({

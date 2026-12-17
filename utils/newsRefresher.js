@@ -16,6 +16,10 @@ const tick = async () => {
     if (refreshed || failed) {
       console.log(`News refresh: ${refreshed} feeds updated, ${failed} failed`);
     }
+  } catch (error) {
+    // setInterval ignores the returned promise, so an error escaping here would be an
+    // unhandled rejection that can crash the process. Log it and retry next tick.
+    console.error(`News refresh failed: ${error.message}`);
   } finally {
     running = false;
   }

@@ -6,22 +6,38 @@ const jwt = require('jsonwebtoken');
 exports.register = async (user) => {
   let user_obj = {...user};
 
-  user_obj.password = await hashPassword(user.password);
+  let plain_password = user_obj.password;
 
-  return await usersModel.create(user_obj);
+  if(!plain_password || plain_password.length < 8) {
+    throw('Password is required and must be at least 8 characters long');
+  }
+
+  let data = {
+    name: user_obj.name,
+    email: user_obj.email,
+    password: await hashPassword(plain_password),
+    preferences: user_obj.preferences || []
+  }
+
+  const createdUser = await usersModel.create(data);
+  return {
+    _id: createdUser._id,
+    name: createdUser.name,
+    email: createdUser.email
+  };
 }
 
 exports.login = async (email, password) => {
   const user = await usersModel.findOne({ email : email });
 
   if(!user){
-    throw('User not found')
+    throw('Invalid Email or Password');
   }
 
   const compare = await bcrypt.compare(password, user.password);
 
   if(!compare){
-    throw("Invalid Password");
+    throw("Invalid Email or Password");
   }
 
   const token = jwt.sign({ user_id : user._id }, process.env.SECRET_KEY, { expiresIn : '24h' })

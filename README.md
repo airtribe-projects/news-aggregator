@@ -82,7 +82,7 @@ The tests use the database in `MONGODB_URL` and call the real NewsAPI, so `.env`
 
 Base URL: `http://localhost:3000`
 
-All endpoints except signup and login need a token from `POST /users/login`, sent in the `Authorization` header:
+All endpoints except register and login need a token from `POST /users/login`, sent in the `Authorization` header:
 
 ```
 Authorization: Bearer <token>
@@ -96,7 +96,7 @@ A missing or invalid token returns `401`:
 
 ### Users
 
-#### `POST /users/signup`
+#### `POST /users/register`
 
 Create a user.
 
