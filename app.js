@@ -1,17 +1,8 @@
-const express = require('express');
-const app = express();
-const port = 3000;
+if (require.main === module) {
+    const port = process.env.PORT || 3000;
+    require('./src/app').listen(port, () => {
+        console.log(`Server is listening on ${port}`);
+    });
+}
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-app.listen(port, (err) => {
-    if (err) {
-        return console.log('Something bad happened', err);
-    }
-    console.log(`Server is listening on ${port}`);
-});
-
-
-
-module.exports = app;
+module.exports = require('./src/app');
