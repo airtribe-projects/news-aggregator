@@ -1,6 +1,4 @@
-module.exports = {};
 const bcrypt = require('bcryptjs');
-const { randomUUID } = require('crypto');
 const userRepository = require('../repositories/user.repository');
 const AppError = require('../utils/AppError');
 const {
@@ -16,24 +14,26 @@ const publicUser = (user) => ({
 });
 
 const register = async ({ name, email, password, preferences }) => {
-    const existingUser = userRepository.findByEmail(email);
+    const existingUser = await userRepository.findByEmail(email);
     if (existingUser) {
         throw new AppError('Email already registered', 409);
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const user = userRepository.create({
-        id: randomUUID(),
-        name,
-        email,
-        passwordHash,
-        preferences,
-    });
+    let user;
+    try {
+        user = await userRepository.create({ name, email, passwordHash, preferences });
+    } catch (error) {
+        if (error.code === 11000) {
+            throw new AppError('Email already registered', 409);
+        }
+        throw error;
+    }
     return publicUser(user);
 };
 
 const login = async (email, password) => {
-    const user = userRepository.findByEmail(email);
+    const user = await userRepository.findByEmail(email);
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
         throw new AppError('Invalid email or password', 401);
     }

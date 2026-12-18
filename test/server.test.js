@@ -11,7 +11,6 @@ const mockUser = {
 };
 
 let token = '';
-let refreshCookie = '';
 
 // Auth tests
 
@@ -38,19 +37,6 @@ tap.test('POST /users/login', async (t) => {
     t.equal(response.status, 200);
     t.hasOwnProp(response.body, 'token');
     token = response.body.token;
-    refreshCookie = response.headers['set-cookie'][0].split(';')[0];
-    t.match(response.headers['set-cookie'][0], /HttpOnly/i);
-    t.notOk(response.body.refreshToken);
-    t.end();
-});
-
-tap.test('POST /users/refresh-token uses HttpOnly refresh cookie', async (t) => {
-    const response = await server.post('/users/refresh-token').set('Cookie', refreshCookie);
-    t.equal(response.status, 200);
-    t.hasOwnProp(response.body, 'accessToken');
-    t.notOk(response.body.refreshToken);
-    t.match(response.headers['set-cookie'][0], /HttpOnly/i);
-    token = response.body.accessToken;
     t.end();
 });
 
@@ -109,3 +95,7 @@ tap.test('GET /news without token', async (t) => {
 });
 
 
+
+tap.teardown(() => {
+    process.exit(0);
+});

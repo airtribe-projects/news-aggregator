@@ -1,7 +1,10 @@
-module.exports = {};
 const authService = require('../services/auth.service');
 const userRepository = require('../repositories/user.repository');
-const { verifyRefreshToken, generateAccessToken, generateRefreshToken } = require('../utils/jwt');
+const {
+    verifyRefreshToken,
+    generateAccessToken,
+    generateRefreshToken,
+} = require('../utils/jwt');
 const AppError = require('../utils/AppError');
 const env = require('../config/env');
 
@@ -34,24 +37,27 @@ const login = async (req, res, next) => {
 };
 
 const refresh = async (req, res, next) => {
-    try {
-        const refreshToken = req.cookies.refreshToken
-            || req.body.refreshToken
-            || req.body.refresh_token;
-        if (!refreshToken) throw new AppError('Refresh token is required', 400);
+    const refreshToken = (req.cookies && req.cookies.refreshToken)
+        || (req.body && (req.body.refreshToken || req.body.refresh_token));
+    if (!refreshToken) {
+        return next(new AppError('Refresh token is required', 401));
+    }
 
+    try {
         const payload = verifyRefreshToken(refreshToken);
-        const user = userRepository.findById(payload.sub);
-        if (!user) throw new AppError('User not found', 401);
+        const user = await userRepository.findById(payload.sub);
+        if (!user) {
+            return next(new AppError('User not found', 401));
+        }
 
         const tokenPayload = { sub: user.id, email: user.email };
-        const newRefreshToken = generateRefreshToken(tokenPayload);
         const accessToken = generateAccessToken(tokenPayload);
-        res.cookie('refreshToken', newRefreshToken, refreshCookieOptions);
-        res.status(200).json({
-            token: accessToken,
-            accessToken,
-        });
+        res.cookie(
+            'refreshToken',
+            generateRefreshToken(tokenPayload),
+            refreshCookieOptions
+        );
+        res.status(200).json({ token: accessToken, accessToken });
     } catch (error) {
         if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
             return next(new AppError('Invalid or expired refresh token', 401));

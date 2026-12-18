@@ -1,19 +1,19 @@
-module.exports = {};
 const preferenceService = require('../services/preference.service');
 
-const getPreferences = (req, res, next) => {
+const getPreferences = async (req, res, next) => {
     try {
-        res.status(200).json({ preferences: preferenceService.getPreferences(req.user) });
+        const preferences = await preferenceService.getPreferences(req.user);
+        res.status(200).json({ preferences });
     } catch (error) {
         next(error);
     }
 };
 
-const updatePreferences = (req, res, next) => {
+const updatePreferences = async (req, res, next) => {
     try {
-        const preferences = Array.isArray(req.body.preferences) ? req.body.preferences : [];
+        const preferences = await preferenceService.updatePreferences(req.user, req.body.preferences);
         res.status(200).json({
-            preferences: preferenceService.updatePreferences(req.user, preferences),
+            preferences,
         });
     } catch (error) {
         next(error);
