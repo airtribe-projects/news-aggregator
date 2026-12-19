@@ -2,21 +2,38 @@
     "name": "news-aggregator-api",
     "version": "1.0.0",
     "description": "Assignment 2 for backend engineering launchpad",
-    "main": "index.js",
-    "scripts": {
-      "pretest": "node -e \"if (process.version.slice(1).split('.')[0] < 18) { console.error('Unsupported Node.js version, please use version 18'); process.exit(1); }\"",
-      "test": "tap test/*.js --disable-coverage"
+    "homepage": "https://github.com/Aditya011001/news-aggregator#readme",
+    "bugs": {
+        "url": "https://github.com/Aditya011001/news-aggregator/issues"
     },
-    "author": "Airtribe",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Aditya011001/news-aggregator.git"
+    },
     "license": "ISC",
-    "devDependencies": {
-      "supertest": "^6.3.4",
-      "tap": "^18.6.1"
+    "author": "Airtribe",
+    "type": "commonjs",
+    "main": "index.js",
+    "directories": {
+        "test": "test"
+    },
+    "scripts": {
+        "pretest": "node -e \"if (process.version.slice(1).split('.')[0] < 18) { console.error('Unsupported Node.js version, please use version 18'); process.exit(1); }\"",
+        "test": "tap test/*.js --disable-coverage"
     },
     "dependencies": {
-      "express": "^4.18.2"
+        "axios": "^1.22.0",
+        "bcrypt": "^6.0.0",
+        "dotenv": "^18.0.10",
+        "express": "^4.22.3",
+        "jsonwebtoken": "^9.0.3",
+        "node-cache": "^5.1.2"
+    },
+    "devDependencies": {
+        "supertest": "^6.3.4",
+        "tap": "^18.8.0"
     },
     "engines": {
-      "node": ">= 18.0.0"
+        "node": ">= 18.0.0"
     }
 }
