@@ -11,9 +11,10 @@ const publicUser = (user) => ({
     name: user.name,
     email: user.email,
     preferences: user.preferences,
+    language: user.language || null,
 });
 
-const register = async ({ name, email, password, preferences }) => {
+const register = async ({ name, email, password, preferences, language }) => {
     const existingUser = await userRepository.findByEmail(email);
     if (existingUser) {
         throw new AppError('Email already registered', 409);
@@ -22,7 +23,7 @@ const register = async ({ name, email, password, preferences }) => {
     const passwordHash = await bcrypt.hash(password, 10);
     let user;
     try {
-        user = await userRepository.create({ name, email, passwordHash, preferences });
+        user = await userRepository.create({ name, email, passwordHash, preferences, language });
     } catch (error) {
         if (error.code === 11000) {
             throw new AppError('Email already registered', 409);

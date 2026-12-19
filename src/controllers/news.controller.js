@@ -10,6 +10,7 @@ const getNews = async (req, res, next) => {
         const news = await newsService.getNews({
             q: req.query.q,
             preferences: user.preferences,
+            language: user.language,
             from: req.query.from,
             sortBy: req.query.sortBy,
         });
@@ -21,7 +22,14 @@ const getNews = async (req, res, next) => {
 
 const searchNews = async (req, res, next) => {
     try {
-        const news = await newsService.getNews({ q: req.params.keyword });
+        const user = await userRepository.findById(req.user.sub);
+        if (!user) {
+            return res.status(401).json({ error: 'User not found' });
+        }
+        const news = await newsService.getNews({
+            q: req.params.keyword,
+            language: user.language,
+        });
         res.status(200).json(news);
     } catch (error) {
         next(error);

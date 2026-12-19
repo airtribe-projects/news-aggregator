@@ -12,7 +12,7 @@ const refreshCookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
-    path: '/users',
+    path: '/',
     maxAge: env.refreshTokenCookieMaxAge,
 };
 
@@ -57,7 +57,7 @@ const refresh = async (req, res, next) => {
             generateRefreshToken(tokenPayload),
             refreshCookieOptions
         );
-        res.status(200).json({ token: accessToken, accessToken });
+        res.status(200).json({ token: accessToken });
     } catch (error) {
         if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
             return next(new AppError('Invalid or expired refresh token', 401));

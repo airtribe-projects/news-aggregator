@@ -12,6 +12,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+app.use(authRoutes);
+app.use(preferenceRoutes);
 app.use('/users', authRoutes);
 app.use('/users', preferenceRoutes);
 app.use('/news', newsRoutes);

@@ -1,17 +1,5 @@
 const AppError = require('../utils/AppError');
-
-const allowedCategories = new Set([
-    'business',
-    'comics',
-    'entertainment',
-    'games',
-    'general',
-    'health',
-    'movies',
-    'science',
-    'sports',
-    'technology',
-]);
+const { allowedCategories, allowedLanguages } = require('../config/news-preferences');
 
 const normalizeCategories = (preferences) => {
     if (!Array.isArray(preferences)) {
@@ -35,16 +23,37 @@ const normalizeCategories = (preferences) => {
     });
 };
 
-const validatePreferences = (req, res, next) => {
-    try {
-        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
-            throw new AppError('Request body must be an object', 400);
-        }
-        req.body.preferences = normalizeCategories(req.body && req.body.preferences);
-        next();
-    } catch (error) {
-        next(error);
+const normalizeLanguage = (language) => {
+    if (language === null) return null;
+    if (typeof language !== 'string') {
+        throw new AppError('Language must be a supported two-letter code', 400);
+    }
+
+    const normalizedLanguage = language.trim().toLowerCase();
+    if (!allowedLanguages.has(normalizedLanguage)) {
+        throw new AppError(
+            `Unsupported language "${language}". Allowed languages: ${Array.from(allowedLanguages).join(', ')}`,
+            400
+        );
+    }
+
+    return normalizedLanguage;
+};
+
+const validatePreferences = (req) => {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+        throw new AppError('Request body must be an object', 400);
+    }
+    req.body.preferences = normalizeCategories(req.body.preferences);
+    if (typeof req.body.language !== 'undefined') {
+        req.body.language = normalizeLanguage(req.body.language);
     }
 };
 
-module.exports = { allowedCategories, normalizeCategories, validatePreferences };
+module.exports = {
+    allowedCategories,
+    allowedLanguages,
+    normalizeCategories,
+    normalizeLanguage,
+    validatePreferences,
+};

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { allowedLanguages } = require('../config/news-preferences');
 
 const userSchema = new mongoose.Schema({
     name: { type: String, trim: true },
@@ -11,6 +12,7 @@ const userSchema = new mongoose.Schema({
     },
     passwordHash: { type: String, required: true },
     preferences: { type: [String], default: [] },
+    language: { type: String, enum: Array.from(allowedLanguages), default: null },
 }, {
     timestamps: true,
 });

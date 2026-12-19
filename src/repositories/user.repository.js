@@ -31,6 +31,7 @@ module.exports = {
             ...user,
             email: normalizeEmail(user.email),
             preferences: Array.isArray(user.preferences) ? user.preferences : [],
+            language: user.language || null,
         };
         if (!isTest) return User.create(normalizedUser);
 
@@ -38,24 +39,33 @@ module.exports = {
             ...normalizedUser,
             id: randomUUID(),
         };
+        if (testUsers.has(storedUser.email)) {
+            const error = new Error('Duplicate email');
+            error.code = 11000;
+            throw error;
+        }
         testUsers.set(storedUser.email, storedUser);
         return storedUser;
     },
 
-    async updatePreferencesById(id, preferences) {
+    async updatePreferencesById(id, preferences, language) {
         if (isTest) {
             for (const user of testUsers.values()) {
                 if (user.id === id) {
                     user.preferences = preferences;
+                    if (typeof language !== 'undefined') user.language = language;
                     return user;
                 }
             }
             return null;
         }
 
+        const updates = { preferences };
+        if (typeof language !== 'undefined') updates.language = language;
+
         const user = await User.findByIdAndUpdate(
             id,
-            { $set: { preferences } },
+            { $set: updates },
             { new: true, runValidators: true }
         ).exec();
         return asPlainObject(user);

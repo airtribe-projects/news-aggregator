@@ -2,6 +2,10 @@ const { createHash } = require('crypto');
 const axios = require('axios');
 const env = require('../config/env');
 const cache = require('../config/cache');
+const {
+    allowedLanguages,
+    providerCategoryByPreference,
+} = require('../config/news-preferences');
 const AppError = require('../utils/AppError');
 const articleRepository = require('../repositories/article.repository');
 
@@ -12,6 +16,7 @@ const articleCollections = {
 };
 const maxQueriesPerRefresh = 5;
 const cacheRefreshIntervalMs = 4 * 60 * 1000;
+const maxSourcesPerRequest = 20;
 
 const getYesterday = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
@@ -37,12 +42,11 @@ const getArticleId = (url) => createHash('sha256')
     .update(normalizeArticleUrl(url))
     .digest('hex');
 
-const fetchNews = async ({ q, from, sortBy }) => {
-    const query = new URLSearchParams({ q, from, sortBy });
-    let result;
+const requestNewsApi = async (endpoint, params) => {
+    let response;
     try {
-        const response = await axios.get(
-            `https://newsapi.org/v2/everything?${query}`,
+        response = await axios.get(
+            `https://newsapi.org/v2/${endpoint}?${params}`,
             {
                 headers: {
                     'X-Api-Key': env.newsApiKey,
@@ -51,7 +55,6 @@ const fetchNews = async ({ q, from, sortBy }) => {
                 timeout: 15000,
             }
         );
-        result = response.data;
     } catch (error) {
         if (!axios.isAxiosError(error)) throw error;
 
@@ -66,6 +69,7 @@ const fetchNews = async ({ q, from, sortBy }) => {
         );
     }
 
+    const result = response.data;
     if (!result || result.status !== 'ok') {
         const providerMessage = result && result.message;
         throw new AppError(
@@ -75,6 +79,64 @@ const fetchNews = async ({ q, from, sortBy }) => {
             502
         );
     }
+    return result;
+};
+
+const fetchSourceIds = async (preferences, language) => {
+    const categories = Array.from(new Set(preferences.map((preference) => {
+        const category = providerCategoryByPreference[preference];
+        if (!category) {
+            throw new AppError(`Unsupported news preference "${preference}"`, 400);
+        }
+        return category;
+    })));
+    const categoriesToFetch = categories.length ? categories : [undefined];
+
+    const sourceGroups = await Promise.all(categoriesToFetch.map(async (category) => {
+        const params = new URLSearchParams();
+        if (category) params.set('category', category);
+        if (language) params.set('language', language);
+
+        const result = await requestNewsApi('top-headlines/sources', params);
+        if (!Array.isArray(result.sources)) {
+            throw new AppError('News provider returned an invalid source response', 502);
+        }
+        return result.sources
+            .map((source) => source && source.id)
+            .filter((id) => typeof id === 'string' && id);
+    }));
+
+    const sourceIds = new Set();
+    for (let index = 0; sourceIds.size < maxSourcesPerRequest; index += 1) {
+        let foundSourceAtIndex = false;
+        for (const sourceGroup of sourceGroups) {
+            if (sourceGroup[index]) {
+                sourceIds.add(sourceGroup[index]);
+                foundSourceAtIndex = true;
+                if (sourceIds.size === maxSourcesPerRequest) break;
+            }
+        }
+        if (!foundSourceAtIndex) break;
+    }
+
+    return Array.from(sourceIds).sort();
+};
+
+const fetchNews = async ({ q, preferences = [], language, from, sortBy }) => {
+    const params = new URLSearchParams({ from, sortBy });
+    if (language) params.set('language', language);
+
+    if (typeof q !== 'undefined') {
+        params.set('q', q);
+    } else {
+        const sourceIds = await fetchSourceIds(preferences, language);
+        if (!sourceIds.length) {
+            return { status: 'ok', totalResults: 0, news: [] };
+        }
+        params.set('sources', sourceIds.join(','));
+    }
+
+    const result = await requestNewsApi('everything', params);
 
     if (!Array.isArray(result.articles)) {
         throw new AppError('News provider returned an invalid response', 502);
@@ -103,6 +165,7 @@ const fetchNews = async ({ q, from, sortBy }) => {
 const getNews = async ({
     q,
     preferences = [],
+    language,
     from = getYesterday(),
     sortBy = 'popularity',
 } = {}) => {
@@ -110,14 +173,38 @@ const getNews = async ({
         throw new AppError('News API key is not configured. Set NEWS_API_KEY in your environment.', 500);
     }
 
-    const searchQuery = typeof q === 'undefined'
-        ? (preferences.length ? preferences.join(' OR ') : 'Apple')
-        : q;
-    if (typeof searchQuery !== 'string' || !searchQuery.trim()) {
-        throw new AppError('The q parameter must be a non-empty search query', 400);
+    if (!Array.isArray(preferences)) {
+        throw new AppError('Preferences must be an array', 400);
     }
-    if (searchQuery.trim().length > 500) {
-        throw new AppError('The q parameter must not exceed 500 characters', 400);
+    const normalizedPreferences = Array.from(new Set(preferences.map((preference) => {
+        if (typeof preference !== 'string' || !providerCategoryByPreference[preference]) {
+            throw new AppError(`Unsupported news preference "${preference}"`, 400);
+        }
+        return preference;
+    }))).sort();
+
+    const normalizedLanguage = typeof language === 'string'
+        ? language.trim().toLowerCase()
+        : language;
+    if (
+        normalizedLanguage !== undefined
+        && normalizedLanguage !== null
+        && !allowedLanguages.has(normalizedLanguage)
+    ) {
+        throw new AppError('Language must be a supported NewsAPI language code', 400);
+    }
+
+    let searchQuery = q;
+    if (typeof q !== 'undefined') {
+        if (typeof q !== 'string' || !q.trim()) {
+            throw new AppError('The q parameter must be a non-empty search query', 400);
+        }
+        searchQuery = q.trim();
+        if (searchQuery.length > 500) {
+            throw new AppError('The q parameter must not exceed 500 characters', 400);
+        }
+    } else if (!normalizedPreferences.length && !normalizedLanguage) {
+        searchQuery = 'news';
     }
 
     if (
@@ -134,7 +221,9 @@ const getNews = async ({
     }
 
     const query = {
-        q: searchQuery.trim(),
+        ...(typeof searchQuery === 'undefined' ? {} : { q: searchQuery }),
+        preferences: normalizedPreferences,
+        language: normalizedLanguage || null,
         from,
         sortBy,
     };

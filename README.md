@@ -72,7 +72,7 @@ Unless noted otherwise, request and response bodies use JSON. Errors use this sh
 
 ### Authentication
 
-#### `POST /users/signup`
+#### `POST /register`
 
 Register a user. Email must be valid; password must be at least six characters. `preferences` is optional.
 
@@ -81,13 +81,15 @@ Register a user. Email must be valid; password must be at least six characters. 
   "name": "Alex News",
   "email": "alex@example.com",
   "password": "securepass",
-  "preferences": ["technology", "science"]
+  "preferences": ["technology", "science"],
+  "language": "en"
 }
 ```
 
 Allowed preferences: `business`, `comics`, `entertainment`, `games`, `general`, `health`, `movies`, `science`, `sports`, and `technology`.
+`language` is optional and accepts NewsAPI language codes: `ar`, `de`, `en`, `es`, `fr`, `he`, `it`, `nl`, `no`, `pt`, `ru`, `sv`, `ud`, or `zh`.
 
-#### `POST /users/login`
+#### `POST /login`
 
 ```json
 {
@@ -98,25 +100,29 @@ Allowed preferences: `business`, `comics`, `entertainment`, `games`, `general`, 
 
 Returns the access token and public user details; sets the refresh-token cookie.
 
-#### `POST /users/refresh-token`
+#### `POST /refresh-token`
 
-Send the refresh-token cookie received at login. Returns a replacement access token and refresh-token cookie. A `refreshToken` or `refresh_token` JSON field is also accepted if cookie handling is unavailable.
+Send the refresh-token cookie received at login. Returns the replacement access token in `token` and rotates the refresh-token cookie. A `refreshToken` or `refresh_token` JSON field is also accepted if cookie handling is unavailable.
 
 ### Preferences
 
 All preference endpoints require an access token.
 
-#### `GET /users/preferences`
+#### `GET /preferences`
 
-Returns the signed-in user's preferences.
+Returns the signed-in user's category and language preferences. `language` is `null` when no language filter is set.
 
-#### `PUT /users/preferences`
+#### `PUT /preferences`
 
 Replace the user's preferences:
 
 ```json
-{ "preferences": ["technology", "games"] }
+{ "preferences": ["technology", "games"], "language": "en" }
 ```
+
+The language is optional and can be set to `null` to remove the language filter. `comics`, `games`, and `movies` map to NewsAPI's `entertainment` category.
+
+The `/users/login`, `/users/refresh-token`, and `/users/preferences` paths remain available for compatibility.
 
 ### News
 
@@ -130,7 +136,7 @@ Fetches articles based on the user's saved preferences. Query parameters:
 - `from` — optional publication start date in `YYYY-MM-DD` format.
 - `sortBy` — optional `relevancy`, `popularity`, or `publishedAt`; defaults to `popularity`.
 
-If the user has no preferences and does not provide `q`, the default query is `Apple`. Each returned article includes an `id` that can be used by the read/favorite endpoints.
+Saved category and language preferences filter results through NewsAPI's source and article endpoints. An explicit `q` overrides saved categories while retaining the language filter. If the user has no preferences and does not provide `q`, the default query is `news`. Each returned article includes an `id` that can be used by the read/favorite endpoints.
 
 Example:
 
