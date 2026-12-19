@@ -7,13 +7,13 @@ A RESTful API built with **Node.js** and **Express.js** that lets users sign up,
 - User signup and login with password hashing using `bcrypt`.
 - JWT-based authentication for protected routes.
 - Create, view, and update news preferences.
-- Fetch personalized news using the GNews API and native Fetch.
+- Fetch personalized news using the GNews API and Axios.
 - Cache news responses in memory for five minutes.
 - API tests using Tap and Supertest.
 
 ## Tech stack
 
-Node.js · Express.js · bcrypt · jsonwebtoken · dotenv · Fetch API · Tap · Supertest
+Node.js · Express.js · Axios · bcrypt · jsonwebtoken · dotenv · Tap · Supertest
 
 ## Project structure
 
@@ -114,7 +114,9 @@ Send a GET request with the Bearer token. The API uses the logged-in user's save
 
 ## News caching
 
-News results are cached in memory for **five minutes**. Repeated requests with the same preferences can use the cached response instead of calling GNews again. The cache is cleared when the server restarts.
+News results are cached in memory for **five minutes**. Repeated requests with the same preferences can use the cached response instead of making another Axios request to GNews.
+
+The cache is cleared when the server restarts.
 
 ## Tests
 
