@@ -21,7 +21,7 @@ This is a REST API for personalized news. It uses Node.js, Express, bcrypt and J
    | Variable         | Use                                   | If not set                                    |
    | ---------------- | ------------------------------------- | --------------------------------------------- |
    | `PORT`           | Port for the server.                  | The server uses port 6969.                    |
-   | `JWT_SECRET_KEY` | Secret used to sign login tokens.     | An insecure development secret, with a warning. |
+   | `JWT_SECRET_KEY` | Secret used to sign login tokens.     | An insecure development secret, with a warning. With `NODE_ENV=production`, the server does not start. |
    | `NEWS_API_KEY`   | Your GNews API key.                   | `GET /news` gives an empty list, with a warning. |
 
 3. Start the server:
@@ -54,6 +54,8 @@ For the endpoints that need a token, send the token from `/users/login` in this 
 ```
 Authorization: Bearer <token>
 ```
+
+The header must be exactly `Bearer`, one space, and the token. The word `Bearer` is case-sensitive. The API rejects other schemes and extra text with status 401.
 
 A token expires after 1 hour.
 
@@ -100,13 +102,24 @@ curl http://localhost:6969/news -H "Authorization: Bearer <token>"
 - If the user has no preferences, the API gives the top headlines.
 - The articles are sent in the same format GNews gives them.
 
+### Cache
+
+The free GNews plan allows 100 requests a day, so the API keeps the articles in memory for 10 minutes.
+
+- A repeat request in this time does not call GNews.
+- Users with the same preferences share one result. The order and the case of the preferences do not matter.
+- All users without preferences share the top headlines.
+- Errors are not cached.
+- The cache is empty after the server restarts.
+
 ## Validation
 
 - Send the body as JSON.
 - Signup needs `name`, `email` and `password`. `preferences` is optional.
-- `name` and `email` must not be empty or contain only spaces.
-- `password` must be longer than 6 characters.
-- Login needs `email` and `password`.
+- `name` must not be empty or contain only spaces.
+- `email` must have a valid format, for example `clark@superman.com`. It must not contain spaces.
+- `password` must be longer than 6 characters. Spaces at the start and end do not count.
+- Login needs `email` and `password`, with the same rules as signup.
 - Updating preferences needs `preferences`: a non-empty array. Each preference must be a string that is not empty or only spaces.
 
 ## Errors
@@ -114,13 +127,15 @@ curl http://localhost:6969/news -H "Authorization: Bearer <token>"
 All errors have this format:
 
 ```json
-{ "type": "Unauthorized", "message": "Empty Token: User is not logged in" }
+{ "type": "Unauthorized", "message": "Invalid Token: User is not logged in" }
 ```
 
 | Status | Cause                                                       |
 | ------ | ----------------------------------------------------------- |
 | 400    | The body is not valid, or the email is already registered.  |
-| 401    | The password is wrong, or the token is missing or not valid. |
+| 401    | The email or password is wrong, or the token is missing or not valid. Login gives the same message for a wrong email and a wrong password. |
 | 404    | The user does not exist. The route is unknown.              |
 | 500    | An unexpected error occurred on the server.                 |
 | 502    | GNews could not be reached or returned an error, for example when the daily request limit is reached. |
+
+For status 500 and higher, the `message` is always `Internal Server Error`. The API does not send internal details to the client. It writes the full error to the server log. Errors with status 400 to 499 are not logged.

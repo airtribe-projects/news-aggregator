@@ -10,31 +10,37 @@ let usersCounter = 0;
 const registerUser = async (user) => {
   const { password, ...newUser } = user;
 
+  // Two concurrent requests could try to register the same user at the same
+  // time, so we need to hash the password before checking if the user already
+  // exists
+  let hashedPassword;
+  try {
+    hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+  } catch (error) {
+    throw new AppError(500, "Internal Server Error: Unable to register user");
+  }
+
   const ix = users.findIndex((user) => user.email === newUser.email);
 
   if (ix !== -1) {
     throw new AppError(400, "Invalid Signup Body: User already exists");
   }
 
-  try {
-    const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
-    usersCounter += 1;
-    newUser.id = usersCounter;
-    users.push({
-      ...newUser,
-      password: hashedPassword,
-    });
-    return newUser;
-  } catch (error) {
-    throw new AppError(500, "Internal Server Error: Unable to register user");
-  }
+  usersCounter += 1;
+  newUser.id = usersCounter;
+  users.push({
+    ...newUser,
+    password: hashedPassword,
+  });
+
+  return newUser;
 };
 
 const loginUser = async (user) => {
   const ix = users.findIndex((u) => u.email === user.email);
 
   if (ix === -1) {
-    throw new AppError(404, "User not found");
+    throw new AppError(401, "Invalid Login Body: Incorrect credentials");
   }
 
   const { password: hashedPassword, name, email } = users[ix];

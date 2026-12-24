@@ -1,5 +1,9 @@
 const AppError = require("../../utils/AppError");
 const { newsApiKey } = require("../../config");
+const {
+  getCachedNewsForPreferences,
+  setCachedNewsForPreferences,
+} = require("./news.cache");
 
 const GNEWS_BASE_URL = "https://gnews.io/api/v4";
 
@@ -18,6 +22,11 @@ const getNewsForPreferences = async (preferences) => {
     endpoint = "search";
   }
 
+  const cachedResponse = await getCachedNewsForPreferences(preferences);
+  if (cachedResponse) {
+    return cachedResponse;
+  }
+
   let response;
   try {
     response = await fetch(`${GNEWS_BASE_URL}/${endpoint}?${params}`);
@@ -32,8 +41,9 @@ const getNewsForPreferences = async (preferences) => {
     );
   }
 
-  const data = await response.json();
-  return data.articles;
+  const { articles } = await response.json();
+  await setCachedNewsForPreferences(preferences, articles);
+  return articles;
 };
 
 module.exports = { getNewsForPreferences };

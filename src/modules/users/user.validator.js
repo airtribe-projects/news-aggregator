@@ -1,5 +1,7 @@
 const AppError = require("../../utils/AppError");
 
+const VALID_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const validateSignupBody = (req, res, next) => {
   const { name, email, password } = req.body ?? {};
 
@@ -7,7 +9,11 @@ const validateSignupBody = (req, res, next) => {
     throw new AppError(400, "Invalid Signup Body: Name is required");
   }
 
-  if (typeof email !== "string" || email.trim().length === 0) {
+  if (
+    typeof email !== "string" ||
+    email.trim().length === 0 ||
+    VALID_EMAIL_REGEX.test(email) === false
+  ) {
     throw new AppError(400, "Invalid Signup Body: Email is required");
   }
 
@@ -24,7 +30,11 @@ const validateSignupBody = (req, res, next) => {
 const validateLoginBody = (req, res, next) => {
   const { email, password } = req.body ?? {};
 
-  if (typeof email !== "string" || email.trim().length === 0) {
+  if (
+    typeof email !== "string" ||
+    email.trim().length === 0 ||
+    VALID_EMAIL_REGEX.test(email) === false
+  ) {
     throw new AppError(400, "Invalid Login Body: Email is required");
   }
 
