@@ -1,17 +1,22 @@
-const express = require('express');
-const app = express();
-const port = 3000;
+const app = require('./src/app');
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+if (require.main === module) {
+    const port = process.env.PORT || 3000;
+    const connectDatabase = require('./src/config/database');
 
-app.listen(port, (err) => {
-    if (err) {
-        return console.log('Something bad happened', err);
-    }
-    console.log(`Server is listening on ${port}`);
-});
-
-
+    connectDatabase()
+        .then(() => {
+            app.listen(port, () => {
+                require('./src/services/news.service').startPeriodicCacheRefresh();
+                console.log(`Server is listening on ${port}`);
+            });
+        })
+        .catch((error) => {
+            console.error('Failed to connect to MongoDB:', error.message);
+            process.exitCode = 1;
+        });
+}
 
 module.exports = app;
+
+
