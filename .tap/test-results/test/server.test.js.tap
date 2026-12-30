@@ -1,0 +1,58 @@
+TAP version 14
+MongoDB Connected: ac-qum0yhz-shard-00-01.smqyunq.mongodb.net
+# Subtest: POST /users/signup
+    ok 1 - should be equal
+    1..1
+ok 1 - POST /users/signup # time=2270.953ms
+
+# Subtest: POST /users/signup with missing email
+    ok 1 - should be equal
+    1..1
+ok 2 - POST /users/signup with missing email # time=21.255ms
+
+# Subtest: POST /users/login
+    ok 1 - should be equal
+    ok 2 - specified property should be defined own property
+    1..2
+ok 3 - POST /users/login # time=248.017ms
+
+# Subtest: POST /users/login with wrong password
+    ok 1 - should be equal
+    1..1
+ok 4 - POST /users/login with wrong password # time=330.786ms
+
+# Subtest: GET /users/preferences
+    ok 1 - should be equal
+    ok 2 - specified property should be defined own property
+    ok 3 - should be equivalent
+    1..3
+ok 5 - GET /users/preferences # time=155.175ms
+
+# Subtest: GET /users/preferences without token
+    ok 1 - should be equal
+    1..1
+ok 6 - GET /users/preferences without token # time=10.544ms
+
+# Subtest: PUT /users/preferences
+    ok 1 - should be equal
+    1..1
+ok 7 - PUT /users/preferences # time=121.906ms
+
+# Subtest: Check PUT /users/preferences
+    ok 1 - should be equal
+    ok 2 - should be equivalent
+    1..2
+ok 8 - Check PUT /users/preferences # time=113.034ms
+
+# Subtest: GET /news
+    ok 1 - should be equal
+    ok 2 - specified property should be defined own property
+    1..2
+ok 9 - GET /news # time=840.521ms
+
+# Subtest: GET /news without token
+    ok 1 - should be equal
+    1..1
+ok 10 - GET /news without token # time=23.338ms
+
+1..10
