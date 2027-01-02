@@ -28,7 +28,7 @@ async function signup(req, res) {
 
     res.status(200).json({
         message: 'User registered successfully',
-        user: { id: user.id, name: user.name, email: user.email, preferences: user.preferences },
+        user: userStore.toPublic(user),
     });
 }
 

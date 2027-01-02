@@ -14,11 +14,12 @@ function errorHandler(err, req, res, next) {
     const status = err.status || 500;
     if (status >= 500) console.error(err);
 
-    // Never leak internals of unexpected errors; HttpErrors carry safe messages.
-    const message = err instanceof HttpError || status < 500 ? err.message : 'Internal server error';
-    const body = { error: message };
-    if (err.details) body.details = err.details;
-    return res.status(status).json(body);
+    // Only our own HttpErrors and errors Express marks as client-safe (`expose`,
+    // e.g. body-parser's 413) are trusted. Anything else gets a generic message.
+    const trusted = err instanceof HttpError || (err.expose === true && status < 500);
+    const body = { error: trusted ? err.message : 'Internal server error' };
+    if (err instanceof HttpError && err.details) body.details = err.details;
+    return res.status(trusted ? status : 500).json(body);
 }
 
 module.exports = { notFound, errorHandler };

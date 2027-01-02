@@ -11,6 +11,8 @@ app.use(express.urlencoded({ extended: true }));
 
 app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));
 app.use('/users', userRoutes);
+// Also at the root, so /register, /login and /preferences work as the spec lists them.
+app.use('/', userRoutes);
 app.use('/news', newsRoutes);
 
 app.use(notFound);

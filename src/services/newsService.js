@@ -8,8 +8,19 @@ const REQUEST_TIMEOUT_MS = 8000;
 // Simple in-memory cache: key -> { expiresAt, articles }
 const cache = new Map();
 
-// Every article we have served, by id, so read/favorite can look them up.
+// Recently served articles, by id, so read/favorite can look them up.
+// Bounded LRU: Map keeps insertion order, so the first key is the oldest.
+// Articles a user has already marked live on the user, not here.
+const ARTICLE_INDEX_MAX = 5000;
 const articleIndex = new Map();
+
+function rememberArticle(article) {
+    articleIndex.delete(article.id);
+    articleIndex.set(article.id, article);
+    if (articleIndex.size > ARTICLE_INDEX_MAX) {
+        articleIndex.delete(articleIndex.keys().next().value);
+    }
+}
 
 function articleId(url) {
     return crypto.createHash('sha1').update(url).digest('hex').slice(0, 16);
@@ -25,7 +36,7 @@ function normalizeArticle(raw) {
         publishedAt: raw.publishedAt,
         source: raw.source ? raw.source.name : null,
     };
-    articleIndex.set(article.id, article);
+    rememberArticle(article);
     return article;
 }
 
@@ -53,8 +64,16 @@ async function fetchFromGNews(query) {
         throw new HttpError(status, `News provider responded with status ${response.status}`);
     }
 
-    const data = await response.json();
-    return (data.articles || []).map(normalizeArticle);
+    let data;
+    try {
+        data = await response.json();
+    } catch (err) {
+        throw new HttpError(502, 'News provider returned an invalid response');
+    }
+    if (!data || !Array.isArray(data.articles)) {
+        throw new HttpError(502, 'News provider returned an unexpected response');
+    }
+    return data.articles.filter((a) => a && a.url).map(normalizeArticle);
 }
 
 /**

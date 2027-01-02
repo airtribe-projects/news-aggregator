@@ -11,16 +11,19 @@ function authenticate(req, res, next) {
         return next(new HttpError(401, 'Missing or malformed Authorization header'));
     }
 
+    let payload;
     try {
-        const payload = jwt.verify(token, config.jwtSecret);
-        const user = userStore.findById(payload.sub);
-        if (!user) return next(new HttpError(401, 'User no longer exists'));
-        req.user = user;
-        return next();
+        payload = jwt.verify(token, config.jwtSecret);
     } catch (err) {
         const message = err.name === 'TokenExpiredError' ? 'Token expired' : 'Invalid token';
         return next(new HttpError(401, message));
     }
+
+    // Outside the try: a store failure is a server error, not an auth error.
+    const user = userStore.findById(payload.sub);
+    if (!user) return next(new HttpError(401, 'User no longer exists'));
+    req.user = user;
+    return next();
 }
 
 module.exports = authenticate;

@@ -15,7 +15,7 @@ Without `GNEWS_API_KEY`, `/news` still returns `200` with an empty list and a `w
 
 ## Endpoints
 
-Routes marked 🔒 need the header `Authorization: Bearer <token>`.
+Routes marked 🔒 need the header `Authorization: Bearer <token>`. The `/users/*` routes also work without the prefix (`/register`, `/login`, `/preferences`), and `/register` is an alias for `/signup`.
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -42,6 +42,7 @@ Errors look like `{ "error": "...", "details": [...] }`.
 
 ## Notes
 
-- Passwords are hashed with bcrypt. JWTs expire after `JWT_EXPIRES_IN` (default `1h`).
+- Passwords are hashed with bcrypt and must be 8 characters to 72 bytes long (bcrypt ignores anything past 72 bytes).
+- JWTs expire after `JWT_EXPIRES_IN` (default `1h`). With `NODE_ENV=production`, the server refuses to start without `JWT_SECRET`.
 - Preferences are trimmed, lowercased and de-duplicated.
 - News responses are cached in memory per query for `NEWS_CACHE_TTL_SECONDS` (default 600), to save GNews's 100 requests/day quota.
